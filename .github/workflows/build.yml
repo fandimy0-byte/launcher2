@@ -1,0 +1,33 @@
+name: Build APK
+on:
+  workflow_dispatch:
+    inputs:
+      game_package:
+        description: Имя пакета клиента игры
+        required: true
+        default: com.example.game
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+      - name: Unpack project
+        run: unzip -q ./*.zip -d proj
+      - name: Set game package
+        env:
+          PKG: ${{ inputs.game_package }}
+        run: sed -i "s/com\.example\.game/$PKG/" proj/app/src/main/java/rp/edinov/launcher/Config.kt
+      - name: Build
+        working-directory: proj
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EdinovLauncher-apk
+          path: proj/app/build/outputs/apk/debug/*.apk
